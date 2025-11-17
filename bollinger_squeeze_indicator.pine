@@ -1,0 +1,24 @@
+//@version=5
+indicator("Bollinger Squeeze Indicator", overlay = false)
+
+length    = input.int(20, "BB Length")
+mult      = input.float(2.0, "BB StdDev Multiplier", step = 0.1)
+kcLength  = input.int(20, "KC Length")
+kcMult    = input.float(1.5, "KC Multiplier", step = 0.1)
+
+basis = ta.sma(close, length)
+dev   = ta.stdev(close, length)
+upperBB = basis + mult * dev
+lowerBB = basis - mult * dev
+
+range = ta.atr(kcLength)
+upperKC = basis + kcMult * range
+lowerKC = basis - kcMult * range
+
+squeezeOn  = (upperBB < upperKC) and (lowerBB > lowerKC)
+squeezeOff = (upperBB > upperKC) and (lowerBB < lowerKC)
+
+val = squeezeOn ? 1 : squeezeOff ? -1 : 0
+
+plot(val, "Squeeze State", style = plot.style_columns)
+hline(0, "Neutral")

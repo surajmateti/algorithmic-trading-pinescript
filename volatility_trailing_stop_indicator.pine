@@ -1,0 +1,37 @@
+//@version=5
+indicator("ATR Volatility Trailing Stop", overlay = true)
+
+len    = input.int(14, "ATR Length", minval = 1)
+mult   = input.float(3.0, "ATR Multiplier", step = 0.1)
+src    = input.source(close, "Source")
+trendMA_len = input.int(50, "Trend MA Length")
+
+atr = ta.atr(len)
+ma  = ta.ema(src, trendMA_len)
+
+var float trailLong  = na
+var float trailShort = na
+var int   dir        = 0  // 1 = long, -1 = short
+
+if na(dir)
+    dir := 1
+
+// Determine trend direction by price vs MA
+if close > ma
+    dir := 1
+else if close < ma
+    dir := -1
+
+longStop  = src - mult * atr
+shortStop = src + mult * atr
+
+if dir == 1
+    trailLong := na(trailLong) ? longStop : math.max(trailLong, longStop)
+    trailShort := na
+else
+    trailShort := na(trailShort) ? shortStop : math.min(trailShort, shortStop)
+    trailLong := na
+
+plot(ma, "Trend MA")
+plot(trailLong, "Long Trailing Stop", style = plot.style_linebr)
+plot(trailShort, "Short Trailing Stop", style = plot.style_linebr)

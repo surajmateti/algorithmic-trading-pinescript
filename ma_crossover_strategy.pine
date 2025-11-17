@@ -1,0 +1,44 @@
+//@version=5
+strategy("MA Crossover Strategy",
+     overlay = true,
+     initial_capital = 100000,
+     default_qty_type = strategy.percent_of_equity,
+     default_qty_value = 10,
+     commission_type = strategy.commission.percent,
+     commission_value = 0.05)
+
+// Inputs
+fastLen = input.int(50, "Fast MA Length", minval = 1)
+slowLen = input.int(200, "Slow MA Length", minval = 1)
+useEMA  = input.bool(false, "Use EMA instead of SMA?")
+slPct   = input.float(1.0, "Stop Loss %", minval = 0.1, step = 0.1)
+tpPct   = input.float(2.0, "Take Profit %", minval = 0.1, step = 0.1)
+
+// MA calculation
+ma(src, len) =>
+    useEMA ? ta.ema(src, len) : ta.sma(src, len)
+
+fastMA = ma(close, fastLen)
+slowMA = ma(close, slowLen)
+
+// Plot
+plot(fastMA, color = color.new(color.green, 0), title = "Fast MA")
+plot(slowMA, color = color.new(color.red, 0), title = "Slow MA")
+
+// Signals
+bullCross = ta.crossover(fastMA, slowMA)
+bearCross = ta.crossunder(fastMA, slowMA)
+
+// Entry
+if bullCross
+    strategy.entry("Long", strategy.long)
+
+if bearCross
+    strategy.close("Long")
+
+// Risk management
+if strategy.position_size > 0
+    avgPrice = strategy.position_avg_price
+    slPrice  = avgPrice * (1 - slPct / 100)
+    tpPrice  = avgPrice * (1 + tpPct / 100)
+    strategy.exit("Exit Long", "Long", stop = slPrice, limit = tpPrice)

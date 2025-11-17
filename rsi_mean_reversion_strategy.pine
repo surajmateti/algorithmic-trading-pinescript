@@ -1,0 +1,40 @@
+//@version=5
+strategy("RSI Mean Reversion Strategy",
+     overlay = false,
+     initial_capital = 100000,
+     default_qty_type = strategy.percent_of_equity,
+     default_qty_value = 5)
+
+len     = input.int(14, "RSI Length", minval = 1)
+obLevel = input.int(70, "Overbought Level", minval = 50, maxval = 100)
+osLevel = input.int(30, "Oversold Level", minval = 0, maxval = 50)
+slPct   = input.float(1.0, "Stop Loss %", step = 0.1)
+tpPct   = input.float(1.5, "Take Profit %", step = 0.1)
+
+rsi = ta.rsi(close, len)
+hline(overbought = obLevel, "Overbought", color = color.red)
+hline(oversold   = osLevel, "Oversold",   color = color.green)
+plot(rsi, "RSI", color = color.new(color.blue, 0))
+
+// Long when oversold and RSI crosses back above oversold
+longCond  = ta.crossover(rsi, osLevel)
+// Short when overbought and RSI crosses back below overbought
+shortCond = ta.crossunder(rsi, obLevel)
+
+if longCond
+    strategy.entry("Long", strategy.long)
+
+if shortCond
+    strategy.entry("Short", strategy.short)
+
+// Risk management
+if strategy.position_size != 0
+    avg = strategy.position_avg_price
+    if strategy.position_size > 0
+        sl = avg * (1 - slPct / 100)
+        tp = avg * (1 + tpPct / 100)
+        strategy.exit("Exit Long", "Long", stop = sl, limit = tp)
+    else
+        sl = avg * (1 + slPct / 100)
+        tp = avg * (1 - tpPct / 100)
+        strategy.exit("Exit Short", "Short", stop = sl, limit = tp)

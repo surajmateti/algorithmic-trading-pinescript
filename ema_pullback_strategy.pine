@@ -1,0 +1,31 @@
+//@version=5
+strategy("EMA Pullback Strategy",
+     overlay = true,
+     initial_capital = 100000,
+     default_qty_type = strategy.percent_of_equity,
+     default_qty_value = 10)
+
+trendLen = input.int(200, "Trend EMA Length")
+entryLen = input.int(20, "Entry EMA Length")
+slPct    = input.float(1.0, "Stop Loss %", step = 0.1)
+tpPct    = input.float(2.0, "Take Profit %", step = 0.1)
+
+trendEMA = ta.ema(close, trendLen)
+entryEMA = ta.ema(close, entryLen)
+
+plot(trendEMA, "Trend EMA")
+plot(entryEMA, "Entry EMA")
+
+// Uptrend = price above trend EMA
+upTrend   = close > trendEMA
+pullback  = close < entryEMA
+reEntry   = ta.crossover(close, entryEMA) and upTrend and pullback
+
+if reEntry
+    strategy.entry("Long", strategy.long)
+
+if strategy.position_size > 0
+    avg = strategy.position_avg_price
+    sl  = avg * (1 - slPct / 100)
+    tp  = avg * (1 + tpPct / 100)
+    strategy.exit("Exit Long", "Long", stop = sl, limit = tp)

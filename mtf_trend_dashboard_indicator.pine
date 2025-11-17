@@ -1,0 +1,32 @@
+//@version=5
+indicator("MTF Trend Dashboard", overlay = false)
+
+fastLen = input.int(20, "Fast MA Length")
+slowLen = input.int(50, "Slow MA Length")
+htf     = input.timeframe("60", "Higher Timeframe")  // 60 = 1h
+
+ma(src, len) =>
+    ta.ema(src, len)
+
+fastCurr = ma(close, fastLen)
+slowCurr = ma(close, slowLen)
+
+[fastHTF, slowHTF] = request.security(syminfo.tickerid, htf,
+     [ma(close, fastLen), ma(close, slowLen)])
+
+// Trend logic
+trendCurr = fastCurr > slowCurr ? 1 : fastCurr < slowCurr ? -1 : 0
+trendHTF  = fastHTF > slowHTF ? 1 : fastHTF < slowHTF ? -1 : 0
+
+plot(trendCurr, "Current TF Trend", style = plot.style_columns)
+plot(trendHTF,  "Higher TF Trend",  style = plot.style_columns)
+hline(0, "Neutral")
+
+// Optional text
+label.new(bar_index, trendCurr,
+     text = "Curr: " + (trendCurr == 1 ? "Bull" : trendCurr == -1 ? "Bear" : "Flat") +
+            "\nHTF: " + (trendHTF == 1 ? "Bull" : trendHTF == -1 ? "Bear" : "Flat"),
+     style = label.style_label_left,
+     yloc = yloc.price,
+     textcolor = color.white,
+     color = color.new(color.black, 70))

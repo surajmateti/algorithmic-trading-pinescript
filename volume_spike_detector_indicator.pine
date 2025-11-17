@@ -1,0 +1,13 @@
+//@version=5
+indicator("Volume Spike Detector", overlay = false)
+
+len     = input.int(20, "Volume MA Length", minval = 1)
+mult    = input.float(2.0, "Spike Multiplier", step = 0.1)
+volMA   = ta.sma(volume, len)
+spike   = volume > volMA * mult
+
+plot(volume, "Volume", style = plot.style_columns)
+plot(volMA, "Volume MA")
+
+plotshape(spike, title = "Volume Spike", style = shape.triangleup,
+     location = location.bottom, size = size.tiny, text = "Spike")
